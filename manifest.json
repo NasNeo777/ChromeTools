@@ -34,6 +34,12 @@
         "content.css"
       ],
       "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://discord.com/channels/*", "https://discord.com/app"],
+      "js": ["content-discord.js"],
+      "css": ["discord.css"],
+      "run_at": "document_idle"
     }
   ],
   "action": {

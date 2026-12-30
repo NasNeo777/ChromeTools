@@ -47,6 +47,7 @@ function worker(response, settings={apiKey:'test'}) {
     importScripts(){}, chrome:{storage:{sync:{get:async()=>settings}},runtime:{onConnect:{addListener:fn=>connect=fn},onMessage:{addListener(){}}}},
     fetch:async(url,init)=>{calls.push(JSON.parse(init.body)); let sent=false; return {ok:true,body:{getReader:()=>({cancel:async()=>{},read:async()=>sent?{done:true}:(sent=true,{done:false,value:new TextEncoder().encode('data: '+JSON.stringify({choices:[{delta:{content:JSON.stringify(response)}}]})+'\n\ndata: [DONE]\n\n')})})}};}
   });
+  vm.runInContext(fs.readFileSync(require.resolve('../usage.js'),'utf8'),context);
   vm.runInContext(fs.readFileSync(require.resolve('../background.js'),'utf8'),context);
   return {calls, request:msg=>new Promise(resolve=>{let handler;connect({name:'summarize',onDisconnect:{addListener(){},removeListener(){}},onMessage:{addListener:fn=>handler=fn},postMessage:m=>{if(m.type!=='quiz-progress')resolve(m)}});handler(msg);})};
 }

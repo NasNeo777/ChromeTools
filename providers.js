@@ -52,6 +52,10 @@
     } else {
       headers.Authorization = `Bearer ${s.apiKey}`;
       body = { model: s.model, stream: true, messages };
+      const defaultBase = providers[s.provider].baseUrl;
+      if (['openai', 'deepseek', 'kimi'].includes(s.provider) && endpoint(s.baseUrl, s.protocol) === endpoint(defaultBase, s.protocol)) {
+        body.stream_options = { include_usage: true };
+      }
       // Reasoning models can reject arbitrary sampling parameters; use their defaults.
       if (s.provider === 'deepseek' && s.model === 'deepseek-flash') {
         body.thinking = { type: 'disabled' };

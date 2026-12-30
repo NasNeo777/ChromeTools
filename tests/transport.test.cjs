@@ -3,19 +3,31 @@ const vm=require('node:vm');const fs=require('node:fs');
 const AICustomTools=require('../custom-tools.js');
 const AIProviders=require('../providers.js');const DSQuiz=require('../quiz-shared.js');
 function run(provider,events,message={type:'START',transcript:'正文说明缓存可以减少重复读取。',meta:{title:'缓存',sourceType:'page'}},customTools=[]){
- let listener,request;const output=[];
+ let listener,request;const output=[], stored={customTools,aiUsageDays:{}};
  const profile={apiKey:`fake-${provider}`,model:AIProviders.providers[provider].model,baseUrl:AIProviders.providers[provider].baseUrl};
  const context=vm.createContext({AIProviders,DSQuiz,AICustomTools,URL,AbortController,TextDecoder,setTimeout,clearTimeout,importScripts(){},
-  chrome:{storage:{local:{get:async()=>({customTools})},sync:{get:async()=>({provider,providers:{[provider]:profile}})}},runtime:{onConnect:{addListener:fn=>listener=fn},onMessage:{addListener(){}}}},
+  chrome:{storage:{local:{get:async()=>structuredClone(stored),set:async data=>Object.assign(stored,structuredClone(data))},sync:{get:async()=>({provider,providers:{[provider]:profile}})}},runtime:{onConnect:{addListener:fn=>listener=fn},onMessage:{addListener(){}}}},
   fetch:async(url,init)=>{request={url,headers:init.headers,body:JSON.parse(init.body)};const bytes=new TextEncoder().encode(events);let offset=0;return{ok:true,body:{getReader:()=>({read:async()=>{if(offset>=bytes.length)return{done:true};const value=bytes.slice(offset,offset+7);offset+=7;return{done:false,value}},cancel:async()=>{},releaseLock(){}})}}}
  });
+ vm.runInContext(fs.readFileSync(require.resolve('../usage.js'),'utf8'),context);
  vm.runInContext(fs.readFileSync(require.resolve('../background.js'),'utf8'),context);
  return new Promise(resolve=>{
-  let receive;listener({name:'summarize',onMessage:{addListener:fn=>receive=fn},postMessage:event=>{output.push(event);if(event.type==='done'||event.type==='error')resolve({output,request})}});receive(message);
+  let receive;listener({name:'summarize',onMessage:{addListener:fn=>receive=fn},postMessage:event=>{output.push(event);if(event.type==='done'||event.type==='error')resolve({output,request,usage:Object.values(stored.aiUsageDays).flatMap(Object.values)})}});receive(message);
  });
 }
 const openai='data: '+JSON.stringify({choices:[{delta:{content:'<p>缓存复用已有结果。</p>'}}]})+'\r\n\r\ndata: [DONE]';
 const native='event: message_start\ndata: {"type":"message_start"}\n\nevent: content_block_delta\ndata: '+JSON.stringify({type:'content_block_delta',delta:{type:'thinking_delta',thinking:'不应该显示'}})+'\n\ndata: '+JSON.stringify({type:'content_block_delta',delta:{type:'text_delta',text:'<p>缓存复用已有结果。</p>'}})+'\n\ndata: {"type":"message_stop"}\n';
+test('usage is counted once using reported tokens, with a marked fallback', async () => {
+ const exact = openai.replace('data: [DONE]','data: {"usage":{"prompt_tokens":120,"completion_tokens":20,"prompt_tokens_details":{"cached_tokens":40}}}\n\ndata: [DONE]');
+ const {usage} = await run('openai',exact);
+ assert.deepEqual(usage,[{input:120,output:20,cached:40,cacheWrite:0,requests:1,estimated:0}]);
+ const fallback = await run('openai',openai);
+ assert.equal(fallback.usage[0].estimated,1);
+ assert.ok(fallback.usage[0].input > 0 && fallback.usage[0].output > 0);
+ const claude = native.replace('"type":"message_start"','"type":"message_start","message":{"usage":{"input_tokens":80,"cache_read_input_tokens":20,"cache_creation_input_tokens":10,"output_tokens":1}}')
+   .replace('data: {"type":"message_stop"}','data: {"type":"message_delta","usage":{"output_tokens":15}}\n\ndata: {"type":"message_stop"}');
+ assert.deepEqual((await run('claude',claude)).usage,[{input:110,output:15,cached:20,cacheWrite:10,requests:1,estimated:0}]);
+});
 test('each provider streams Chinese through split UTF-8 chunks',async()=>{
  for(const provider of ['deepseek','kimi','mimo','openai','claude']){
   const {request,output}=await run(provider,provider==='claude'?native:openai);

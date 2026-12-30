@@ -1,0 +1,78 @@
+.ds-discord-guide {
+  position: fixed;
+  top: 68px;
+  right: 16px;
+  z-index: 10000;
+  box-sizing: border-box;
+  --ds-discord-accent: #31765b;
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  align-items: center;
+  gap: 12px;
+  width: min(368px, calc(100vw - 32px));
+  padding: 17px;
+  border: 1px solid var(--border-subtle, #8c8c9766);
+  border-radius: 12px;
+  background: var(--background-base-low, var(--background-primary, #fff));
+  color: var(--text-default, var(--text-normal, #242429));
+  box-shadow: 0 6px 24px #0003;
+  font: 14px/1.6 "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+.ds-discord-guide-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+}
+
+.ds-discord-guide h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.ds-discord-guide p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.ds-discord-guide-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ds-discord-guide button {
+  border: 1px solid var(--border-subtle, #8c8c9766);
+  border-radius: 6px;
+  padding: 5px 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.ds-discord-guide .ds-discord-primary {
+  border-color: transparent;
+  background: var(--ds-discord-accent);
+  color: #fff;
+}
+
+.ds-discord-guide button:hover {
+  border-color: currentColor;
+}
+
+.ds-discord-guide button:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+.ds-discord-guide button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.ds-discord-guide .ds-discord-primary:focus-visible {
+  outline-color: var(--ds-discord-accent);
+}

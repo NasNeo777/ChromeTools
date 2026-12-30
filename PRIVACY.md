@@ -14,7 +14,7 @@
 
 AI 请求由您的浏览器直接发送到您选择并配置的接口，不经过开发者运营的内容中转服务器。本扩展不内置广告、使用情况统计或行为追踪代码，也不要求注册开发者提供的独立账号。
 
-安装或加载扩展后，内容脚本会识别当前页面类型并展示功能入口，设置面板也会读取当前活动标签页的网址以显示工具可用性。扩展不会仅因访问页面而自动提取正文或将内容发送至 AI 服务商；正文、字幕、评论的读取及 AI 请求由您主动运行相应功能触发。
+安装或加载扩展后，内容脚本会识别当前页面类型并展示功能入口，设置面板也会读取当前活动标签页的网址以显示工具可用性。普通网页和视频的正文、字幕、评论读取及 AI 请求由您主动运行相应功能触发。Discord 网页自动翻译默认关闭，主动开启后会将可见的界面文字和聊天正文分批发送给您配置的 AI 服务商。
 
 ### 2. 处理哪些数据、用于什么功能
 
@@ -30,6 +30,8 @@ AI 请求由您的浏览器直接发送到您选择并配置的接口，不经�
 选择题按参考答案在浏览器中判分，未作答题目本地记零。需要 AI 评估的填空和问答会将对应题目、参考答案、评分要点、作答及来源文字发送至所选服务商。如果全部题目均可本地判分，该次批改不会发起 AI 请求。
 
 划词总结由您右键选择“AI 总结”触发，仅把选中文字（最多 48,000 字符）发送给当前 AI 服务商，不额外读取整页正文或视频字幕。选中文字与结果保存在当前页面内存中，追问会附带该选段和相关对话。出处线索来自模型已有知识，未联网检索核验。
+
+Discord 自动翻译会跳过表单输入值、可编辑文字和隐藏内容。原文和译文保存在页面内存中。用量统计在扩展本地存储中按日期、功能、AI 模型和接口汇总请求次数与 Token 数，用于计算估算费用。不保存原文、译文或 Discord 频道地址。扩展记录用量时会清理超过 90 天的统计。
 
 普通网页的提取会过滤表单控件、表单区域、可编辑区域、隐藏元素，以及部分导航等非正文区域；不读取跨域 iframe、视频画面或未加载的链接内容。正文过长时会截断并标注范围。过滤并不意味着可读正文不含个人信息：页面上展示的姓名、联系信息、私人通信、业务资料或敏感网址仍可能属于被提取的内容。请在运行功能前确认您有权处理并发送这些资料。
 
@@ -58,7 +60,7 @@ AI 请求由您的浏览器直接发送到您选择并配置的接口，不经�
 | 存放位置 | 保存的数据 | 保留方式 |
 | --- | --- | --- |
 | `chrome.storage.sync` | 各家 API Key、模型与接口地址、所选服务商、总结风格、语言，以及旧 DeepSeek 配置的兼容字段 | 跨浏览器重启保留；启用 Chrome 同步时可能同步到同一账号的其他设备 |
-| `chrome.storage.local` | 自定义工具的名称、提示词、适用范围和启用状态，以及工具箱按钮位置、上次有效的出题设置（难度、题型和题数） | 保存在当前浏览器配置中，不由本扩展自动跨设备同步 |
+| `chrome.storage.local` | 自定义工具的名称、提示词、适用范围和启用状态，工具箱按钮位置、上次有效的出题设置（难度、题型和题数），以及 Discord 翻译开关、指引是否已显示、用量汇总和模型单价 | 保存在当前浏览器配置中，不由本扩展自动跨设备同步 |
 | 当前页面内存 | 已读取的正文、字幕、评论缓存，生成结果、对话、试卷和作答 | 不自动写入持久化学习记录；通常随完整刷新或关闭页面释放，站内不重新加载的导航可能暂留上一次结果 |
 | 系统剪贴板与下载文件 | 您主动复制或导出的内容 | 由操作系统、浏览器及您自行管理，不会因关闭或卸载扩展而自动删除 |
 
@@ -96,7 +98,7 @@ This policy describes how the AI Toolbox browser extension, formerly DeepSeek To
 
 AI requests go directly from your browser to the endpoint you select and configure, without a developer-operated content relay. The extension contains no advertising, usage analytics or behavioral tracking code and requires no separate developer-operated account.
 
-When loaded, content scripts identify the page type and display a launcher. The settings popup also checks the active tab URL to indicate available tools. Visiting a page alone does not trigger extraction of its body or transmission to an AI provider. Reading page text, video transcripts or comments, and making AI requests, are triggered by your use of the corresponding features.
+When loaded, content scripts identify the page type and display a launcher. The settings popup also checks the active tab URL to indicate available tools. Ordinary page and video features read page text, transcripts, or comments and send AI requests when you use the relevant feature. Discord web auto-translation is off by default. Once enabled, it sends batches of visible interface and chat text to your configured AI provider.
 
 ### 2. Data processed and its purposes
 
@@ -110,6 +112,8 @@ When loaded, content scripts identify the page type and display a launcher. The 
 | Copied or exported results | Content you choose to copy or download supports further use outside the extension |
 
 Multiple-choice answers and unanswered questions are scored locally. When AI grading is needed, the relevant short-answer or fill-in questions, reference answers, rubrics, submitted answers and source text are sent to the selected provider. A grading submission handled entirely by local scoring makes no AI request.
+
+Discord auto-translation skips form input values, editable text, and hidden content. Source text and translations remain in page memory. Local usage statistics aggregate request and token counts by date, feature, AI model, and configured endpoint to estimate costs. They contain no source text, translations, or Discord channel URLs. Usage records older than 90 days are removed when the extension records new usage.
 
 Selection summaries run only when you choose AI Summary from the context menu. Only the selected text (up to 48,000 characters) is sent to the selected AI provider, without additionally extracting the full page or video transcript. The excerpt and results remain in page memory; follow-up requests include the excerpt and relevant conversation. Optional attribution is based on model knowledge without online verification.
 
@@ -132,7 +136,7 @@ Third-party processing, retention, account access, service region and charges de
 | Location | Data and retention |
 | --- | --- |
 | `chrome.storage.sync` | Provider keys, models, endpoints, selected provider, preferences and legacy DeepSeek compatibility fields persist across restarts and may sync to other devices on the same Chrome account |
-| `chrome.storage.local` | Custom tool names, prompts, scopes, enabled states, launcher position and last valid quiz settings (difficulty, types and count) persist in the current browser profile without automatic cross-device synchronization by this extension |
+| `chrome.storage.local` | Custom tool names, prompts, scopes, enabled states, launcher position, last valid quiz settings (difficulty, types and count), Discord translation preference, guide status, usage totals, and model prices persist in the current browser profile without automatic cross-device synchronization by this extension |
 | Page memory | Extracted content, caches, results, chats, quizzes and answers are not automatically stored as persistent learning records; they generally remain until a full reload or tab closure, and may persist during navigation that does not reload the document |
 | Clipboard and downloads | Copied content and exported files are controlled by your operating system, browser and your own actions, and are not automatically deleted when the extension is closed or uninstalled |
 

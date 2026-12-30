@@ -26,7 +26,7 @@
 <h3>1. 适用范围与基本说明</h3>
 <p>本政策说明 AI工具箱浏览器扩展如何读取、使用、传输和保存数据。扩展用于理解和学习当前网页或视频内容，提供总结、翻译、分析、追问、练习出题与批改，以及基于自定义提示词的内容生成。</p>
 <p>AI 请求由您的浏览器直接发送到您选择并配置的接口，不经过开发者运营的内容中转服务器。本扩展不内置广告、使用情况统计或行为追踪代码，也不要求注册开发者提供的独立账号。</p>
-<p>安装或加载扩展后，内容脚本会识别当前页面类型并展示功能入口，设置面板也会读取当前活动标签页的网址以显示工具可用性。扩展不会仅因访问页面而自动提取正文或将内容发送至 AI 服务商；正文、字幕、评论的读取及 AI 请求由您主动运行相应功能触发。</p>
+<p>安装或加载扩展后，内容脚本会识别当前页面类型并展示功能入口，设置面板也会读取当前活动标签页的网址以显示工具可用性。普通网页和视频的正文、字幕、评论读取及 AI 请求由您主动运行相应功能触发。Discord 网页自动翻译默认关闭，主动开启后会将可见的界面文字和聊天正文分批发送给您配置的 AI 服务商。</p>
 <h3>2. 处理哪些数据、用于什么功能</h3>
 <div class="table-wrap" role="region" aria-label="数据处理说明表" tabindex="0"><table>
 <thead>
@@ -62,6 +62,7 @@
 </tbody></table></div>
 <p>选择题按参考答案在浏览器中判分，未作答题目本地记零。需要 AI 评估的填空和问答会将对应题目、参考答案、评分要点、作答及来源文字发送至所选服务商。如果全部题目均可本地判分，该次批改不会发起 AI 请求。</p>
 <p>划词总结由您右键选择“AI 总结”触发，仅把选中文字（最多 48,000 字符）发送给当前 AI 服务商，不额外读取整页正文或视频字幕。选中文字与结果保存在当前页面内存中，追问会附带该选段和相关对话。出处线索来自模型已有知识，未联网检索核验。</p>
+<p>Discord 自动翻译会跳过表单输入值、可编辑文字和隐藏内容。原文和译文保存在页面内存中。用量统计在扩展本地存储中按日期、功能、AI 模型和接口汇总请求次数与 Token 数，用于计算估算费用。不保存原文、译文或 Discord 频道地址。扩展记录用量时会清理超过 90 天的统计。</p>
 <p>普通网页的提取会过滤表单控件、表单区域、可编辑区域、隐藏元素，以及部分导航等非正文区域；不读取跨域 iframe、视频画面或未加载的链接内容。正文过长时会截断并标注范围。过滤并不意味着可读正文不含个人信息：页面上展示的姓名、联系信息、私人通信、业务资料或敏感网址仍可能属于被提取的内容。请在运行功能前确认您有权处理并发送这些资料。</p>
 <p>本扩展不使用浏览历史 API 建立访问记录，不通过扩展功能读取密码输入值，也不将数据用于广告画像、出售或与当前功能无关的用途。</p>
 <h3>3. 请求发送给谁</h3>
@@ -93,7 +94,7 @@
 </tr>
 <tr>
 <td><code>chrome.storage.local</code></td>
-<td>自定义工具的名称、提示词、适用范围和启用状态，以及工具箱按钮位置、上次有效的出题设置（难度、题型和题数）</td>
+<td>自定义工具的名称、提示词、适用范围和启用状态，工具箱按钮位置、上次有效的出题设置（难度、题型和题数），以及 Discord 翻译开关、指引是否已显示、用量汇总和模型单价</td>
 <td>保存在当前浏览器配置中，不由本扩展自动跨设备同步</td>
 </tr>
 <tr>
@@ -124,7 +125,7 @@
 <h3>1. Scope and overview</h3>
 <p>This policy describes how the AI Toolbox browser extension, formerly DeepSeek Toolbox, reads, uses, transmits and stores data. It helps users understand and learn from the current page or video through summaries, translation, analysis, follow-up chat, quizzes, grading and custom prompt tools.</p>
 <p>AI requests go directly from your browser to the endpoint you select and configure, without a developer-operated content relay. The extension contains no advertising, usage analytics or behavioral tracking code and requires no separate developer-operated account.</p>
-<p>When loaded, content scripts identify the page type and display a launcher. The settings popup also checks the active tab URL to indicate available tools. Visiting a page alone does not trigger extraction of its body or transmission to an AI provider. Reading page text, video transcripts or comments, and making AI requests, are triggered by your use of the corresponding features.</p>
+<p>When loaded, content scripts identify the page type and display a launcher. The settings popup also checks the active tab URL to indicate available tools. Ordinary page and video features read page text, transcripts, or comments and send AI requests when you use the relevant feature. Discord web auto-translation is off by default. Once enabled, it sends batches of visible interface and chat text to your configured AI provider.</p>
 <h3>2. Data processed and its purposes</h3>
 <div class="table-wrap" role="region" aria-label="数据处理说明表" tabindex="0"><table>
 <thead>
@@ -159,6 +160,7 @@
 </tr>
 </tbody></table></div>
 <p>Multiple-choice answers and unanswered questions are scored locally. When AI grading is needed, the relevant short-answer or fill-in questions, reference answers, rubrics, submitted answers and source text are sent to the selected provider. A grading submission handled entirely by local scoring makes no AI request.</p>
+<p>Discord auto-translation skips form input values, editable text, and hidden content. Source text and translations remain in page memory. Local usage statistics aggregate request and token counts by date, feature, AI model, and configured endpoint to estimate costs. They contain no source text, translations, or Discord channel URLs. Usage records older than 90 days are removed when the extension records new usage.</p>
 <p>Selection summaries run only when you choose AI Summary from the context menu. Only the selected text (up to 48,000 characters) is sent to the selected AI provider, without additionally extracting the full page or video transcript. The excerpt and results remain in page memory; follow-up requests include the excerpt and relevant conversation. Optional attribution is based on model knowledge without online verification.</p>
 <p>Page extraction filters out form controls, form areas, editable regions, hidden elements and some navigation content. It does not read cross-origin frames, video pixels or unloaded links. Long source text can be truncated with a notice. Filtering does not guarantee that extracted text contains no personal information: visible names, contact details, private communications, business information or sensitive URLs may be included. Confirm that you are entitled to process and transmit the material before running a feature.</p>
 <p>The extension does not use the browsing history API to build a visit log, read password input values through its features, or use data for advertising profiles, sale or purposes unrelated to the requested features.</p>
@@ -181,7 +183,7 @@
 </tr>
 <tr>
 <td><code>chrome.storage.local</code></td>
-<td>Custom tool names, prompts, scopes, enabled states, launcher position and last valid quiz settings (difficulty, types and count) persist in the current browser profile without automatic cross-device synchronization by this extension</td>
+<td>Custom tool names, prompts, scopes, enabled states, launcher position, last valid quiz settings (difficulty, types and count), Discord translation preference, guide status, usage totals, and model prices persist in the current browser profile without automatic cross-device synchronization by this extension</td>
 </tr>
 <tr>
 <td>Page memory</td>
