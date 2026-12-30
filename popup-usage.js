@@ -6,8 +6,17 @@
   const switchInput = $("discord-enabled");
   const model = $("usage-model");
   const costInputs = ["input", "output", "cached"];
+  const currencyNames = { CNY: "人民币", USD: "美元", HKD: "港币", EUR: "欧元", JPY: "日元",
+    GBP: "英镑", SGD: "新加坡元", CAD: "加拿大元", AUD: "澳大利亚元" };
+  const displayCurrency = $("usage-display-currency");
+  for (const [code, name] of Object.entries(currencyNames)) {
+    displayCurrency.add(new Option(code, code));
+    $("usage-currency").add(new Option(name + " · " + code, code));
+  }
   let days = {};
   let prices = {};
+  let exchange;
+  let exchangeStatus;
 
   function displayDiscord(enabled) {
     switchInput.checked = enabled === true;
@@ -47,14 +56,59 @@
     return amount > 0 && amount < 0.0001 ? "< " + format.format(0.0001) : format.format(amount);
   }
 
+  async function fetchExchange() {
+    exchangeStatus = "loading";
+    try {
+      const url = new URL("https://api.frankfurter.dev/v2/providers/ecb/rates");
+      const quotes = Object.keys(currencyNames).filter(code => code !== "EUR");
+      url.search = new URLSearchParams({ base: "EUR", quotes: quotes.join(",") });
+      const response = await fetch(url, {
+        credentials: "omit", redirect: "error", signal: AbortSignal.timeout(8000)
+      });
+      if (!response.ok) throw new Error("Exchange rate request failed");
+      const rows = await response.json();
+      const rates = { EUR: 1 };
+      const dates = new Set();
+      for (const row of rows) {
+        if (row.base !== "EUR" || !quotes.includes(row.quote) ||
+            !Number.isFinite(row.rate) || row.rate <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(row.date)) continue;
+        rates[row.quote] = row.rate;
+        dates.add(row.date);
+      }
+      if (dates.size !== 1 || !quotes.every(code => rates[code])) throw new Error("Incomplete exchange rates");
+      exchange = { rates, date: [...dates][0], fetched: Date.now() };
+      exchangeStatus = "ready";
+      await chrome.storage.local.set({ aiUsageExchange: exchange }).catch(() => {});
+    } catch {
+      exchangeStatus = "error";
+    }
+    renderUsage();
+  }
+
+  function displayCost(costs, requests) {
+    if (!costs.length) return { label: requests ? "待填写单价" : "—" };
+    const currency = displayCurrency.value;
+    const original = costs.map(([code, amount]) =>
+      money(amount, code) + (costs.length > 1 ? " " + code : "")).join(" + ");
+    if (currency === "original" || costs.every(([code]) => code === currency)) return { label: original };
+    if (!exchangeStatus && Date.now() - (exchange?.fetched || 0) >= 12 * 60 * 60 * 1000) {
+      fetchExchange();
+    }
+    const rates = exchange?.rates;
+    if (!rates?.[currency] || !costs.every(([code]) => rates[code])) {
+      return { label: original, note: exchangeStatus === "loading" ? "正在查询汇率…" : "汇率暂不可用，当前显示原币。" };
+    }
+    const converted = costs.reduce((total, [code, amount]) => total + amount / rates[code] * rates[currency], 0);
+    return { label: money(converted, currency), note: `换算使用 ${exchange.date} 的参考汇率。` };
+  }
+
   function renderUsage() {
     const usage = AIUsage.summarize(days, prices, $("usage-period").value, $("usage-scope").value);
     const total = usage.input + usage.output;
     $("usage-total").textContent = number.format(total);
     const costs = Object.entries(usage.costs);
-    $("usage-cost").textContent = costs.length
-      ? costs.map(([currency, amount]) => money(amount, currency)).join(" + ")
-      : usage.requests ? "待填写单价" : "—";
+    const cost = displayCost(costs, usage.requests);
+    $("usage-cost").textContent = cost.label;
     $("usage-distribution").hidden = !total;
     $("usage-input-bar").style.flexBasis = (total ? 100 * usage.input / total : 0) + "%";
     $("usage-breakdown").textContent = usage.requests
@@ -65,6 +119,7 @@
     if (usage.estimated) note.push(`${number.format(usage.estimated)} 次请求的 Token 为估算。`);
     if (usage.unpriced) note.push(`${number.format(usage.unpriced)} 次请求缺少模型单价。`);
     if (costs.length) note.push("费用按已知单价估算。");
+    if (cost.note) note.push(cost.note);
     $("usage-note").textContent = note.join("");
   }
 
@@ -98,6 +153,11 @@
 
   $("usage-scope").addEventListener("change", renderUsage);
   $("usage-period").addEventListener("change", renderUsage);
+  displayCurrency.addEventListener("change", () => {
+    if (exchangeStatus === "error") exchangeStatus = undefined;
+    chrome.storage.local.set({ aiUsageDisplayCurrency: displayCurrency.value }).catch(() => {});
+    renderUsage();
+  });
   model.addEventListener("change", showRates);
   $("usage-price-form").addEventListener("submit", async event => {
     event.preventDefault();
@@ -125,9 +185,13 @@
   });
 
   async function initUsage() {
-    const stored = await chrome.storage.local.get({ aiUsageDays: {}, aiUsagePrices: {} });
+    const stored = await chrome.storage.local.get({
+      aiUsageDays: {}, aiUsagePrices: {}, aiUsageDisplayCurrency: "original", aiUsageExchange: null
+    });
     days = stored.aiUsageDays || {};
     prices = stored.aiUsagePrices || {};
+    exchange = stored.aiUsageExchange;
+    displayCurrency.value = Object.hasOwn(currencyNames, stored.aiUsageDisplayCurrency) ? stored.aiUsageDisplayCurrency : "original";
     renderUsage();
     await loadModels();
   }

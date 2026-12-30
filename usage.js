@@ -6,9 +6,22 @@
   const presets = {
     "deepseek/deepseek-flash": [0.3, 1.2, 0.006],
     "deepseek/deepseek-v4-pro": [1.32, 3.96, 0.044],
+    "kimi/kimi-k3.2-flash": [2, 8, 0.04, 2, "CNY"],
+    "kimi/kimi-k3.1-pro": [13, 68, 1.3, 13, "CNY"],
+    "kimi/kimi-k3.1-pro-highspeed": [26, 136, 1.3, 26, "CNY"],
+    "mimo/mimo-v2.6-flash": [1, 2, 0.02, 1, "CNY"],
+    "mimo/mimo-v2.6-pro": [3, 6, 0.025, 3, "CNY"],
+    "mimo/mimo-v2.6-pro-ultraspeed": [30, 60, 0.25, 30, "CNY"],
+    "openai/gpt-6-luna": [0.1, 0.5, 0.01, 0.125],
+    "openai/gpt-6.2-sol": [2, 10, 0.1, 2.5],
+    "openai/gpt-6.3-astra": [8, 40, 0.4, 10],
+    "openai/gpt-5.4-mini": [0.75, 4.5, 0.075],
     "openai/gpt-4.1-mini": [0.4, 1.6, 0.1],
     "openai/gpt-4.1": [2, 8, 0.5],
     "openai/gpt-5-mini": [0.25, 2, 0.025],
+    "claude/claude-sonnet-5-6": [2, 10, 0.1, 2.5],
+    "claude/claude-haiku-5-5": [0.1, 0.5, 0.01, 0.125],
+    "claude/claude-opus-5-6": [4, 20, 0.2, 5],
     "claude/claude-sonnet-4-6": [3, 15, 0.3, 3.75],
     "claude/claude-opus-4-6": [5, 25, 0.5, 6.25]
   };
@@ -37,8 +50,8 @@
     if (!settings.baseUrl || endpoint !== root.AIProviders.endpoint(settings.baseUrl, settings.protocol)) return null;
     const rates = presets[provider + "/" + model];
     if (!rates) return null;
-    const [input, output, cached, cacheWrite = input] = rates;
-    return { currency: "USD", input, output, cached, cacheWrite };
+    const [input, output, cached, cacheWrite = input, currency = "USD"] = rates;
+    return { currency, input, output, cached, cacheWrite };
   }
 
   // Fallback for compatible endpoints without usage metadata. This is a rough text estimate.
@@ -66,8 +79,10 @@
         const output = count(native ? reported.output_tokens : reported.completion_tokens);
         const cached = count(native ? reported.cache_read_input_tokens :
           reported.prompt_cache_hit_tokens ?? reported.prompt_tokens_details?.cached_tokens) ?? 0;
-        const cacheWrite = native ? count(reported.cache_creation_input_tokens) ?? 0 : 0;
         const prompt = input ?? Math.ceil(messages.reduce((sum, msg) => sum + textWeight(msg.content) + 4, 0));
+        const cacheWrite = native ? count(reported.cache_creation_input_tokens) ?? 0 :
+          Math.min(prompt - Math.min(prompt, cached), count(reported.prompt_tokens_details?.cache_write_tokens ??
+            reported.prompt_tokens_details?.cache_creation_input_tokens) ?? 0);
         return {
           input: native ? prompt + cached + cacheWrite : prompt,
           output: output ?? Math.ceil(outputWeight),

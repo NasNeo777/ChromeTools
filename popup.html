@@ -7,12 +7,32 @@
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <div class="hero">
-    <div class="brand"><img src="icons/icon128.png" width="42" height="42" alt=""><h1>AI工具箱</h1></div>
-  </div>
+  <header class="hero">
+    <div class="hero-top">
+      <div class="brand"><img src="icons/icon128.png" width="30" height="30" alt=""><h1>AI工具箱</h1></div>
+      <a class="source-link" href="https://github.com/NasNeo777/ChromeTools" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+    </div>
+    <div class="popup-tabs" role="tablist" aria-label="工具箱导航">
+      <button type="button" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true">概览</button>
+      <button type="button" role="tab" id="tab-models" aria-controls="panel-models" aria-selected="false" tabindex="-1">模型设置</button>
+      <button type="button" role="tab" id="tab-tools" aria-controls="panel-tools" aria-selected="false" tabindex="-1">网页与视频</button>
+    </div>
+  </header>
 
-  <div class="section">
-    <div class="popup-overview">
+  <main class="section">
+    <section id="panel-overview" class="popup-overview" role="tabpanel" aria-labelledby="tab-overview" tabindex="0">
+      <section class="discord-settings" aria-labelledby="discord-title">
+        <div class="discord-mark" aria-hidden="true">A<span>文</span></div>
+        <div>
+          <h2 id="discord-title">Discord 自动翻译</h2>
+          <p>原文与译文一起显示。可见文字会发送给你配置的 AI 服务商。</p>
+        </div>
+        <label class="discord-toggle">
+          <input type="checkbox" id="discord-enabled" role="switch" aria-labelledby="discord-title" disabled>
+          <span id="discord-state" aria-hidden="true">关闭</span>
+        </label>
+        <p id="discord-status" class="usage-note" role="status"></p>
+      </section>
       <section class="card usage-card" aria-labelledby="usage-title">
         <div class="usage-heading">
           <h2 id="usage-title">用量与费用</h2>
@@ -23,7 +43,7 @@
         </div>
         <dl class="usage-totals">
           <div><dt>总 Token</dt><dd id="usage-total">…</dd></div>
-          <div><dt>预计费用</dt><dd id="usage-cost">…</dd></div>
+          <div><dt class="usage-cost-heading"><span>预计费用</span><select id="usage-display-currency" aria-label="费用显示币种"><option value="original">原币</option></select></dt><dd id="usage-cost">…</dd></div>
         </dl>
         <div id="usage-distribution" class="usage-distribution" hidden aria-hidden="true"><span id="usage-input-bar"></span><span></span></div>
         <p id="usage-breakdown" class="usage-breakdown"></p>
@@ -34,7 +54,7 @@
             <label for="usage-model">模型</label>
             <select id="usage-model" required></select>
             <div class="usage-price-grid">
-              <label>币种<select id="usage-currency"><option value="USD">USD</option><option value="CNY">CNY</option></select></label>
+              <label>计费币种<select id="usage-currency"></select></label>
               <label>输入<input id="usage-price-input" type="number" min="0" step="any" required></label>
               <label>输出<input id="usage-price-output" type="number" min="0" step="any" required></label>
               <label>缓存命中<input id="usage-price-cached" type="number" min="0" step="any"></label>
@@ -45,78 +65,76 @@
           </form>
         </details>
       </section>
-      <section class="card discord-settings" aria-labelledby="discord-title">
-        <div class="discord-mark" aria-hidden="true">A<span>文</span></div>
-        <div>
-          <h2 id="discord-title">Discord 自动翻译</h2>
-          <p>开启后会将可见的界面与聊天文字发送给你配置的 AI 服务翻译。</p>
-        </div>
-        <label class="discord-toggle">
-          <input type="checkbox" id="discord-enabled" role="switch" aria-labelledby="discord-title" disabled>
-          <span id="discord-state" aria-hidden="true">关闭</span>
-        </label>
-        <p id="discord-status" class="usage-note" role="status"></p>
-      </section>
-    </div>
-    <!-- 共享配置 -->
-    <div class="card" id="api-settings">
-      <div class="global-title">连接你的 AI</div>
-      <label for="provider">AI 服务商</label>
-      <select id="provider"></select>
-      <label for="apiKey" id="apiKey-label">API Key</label>
-      <input type="password" id="apiKey" placeholder="填写 API Key" autocomplete="off" />
-      <div class="hint"><a id="provider-docs" target="_blank" rel="noopener noreferrer">获取 API Key / 查看文档</a><br>每家配置分别保存。仅在你点击功能后发送内容。</div>
-      <label for="model">模型 ID</label>
-      <input type="text" id="model" list="model-suggestions" placeholder="填写账号可用的模型 ID" autocomplete="off" />
-      <datalist id="model-suggestions"></datalist>
-      <div class="hint" id="model-hint">可选建议模型，也可输入服务商提供的其他模型 ID。</div>
-      <details class="api-advanced"><summary>API 地址</summary>
-        <label for="baseUrl">API Base URL</label>
-        <input type="url" id="baseUrl" placeholder="https://api.example.com/v1" spellcheck="false" />
-        <div class="hint" id="endpoint-hint">使用服务商官方地址。</div>
+    </section>
+
+    <section id="panel-models" role="tabpanel" aria-labelledby="tab-models" tabindex="0" hidden>
+      <div class="model-settings">
+        <section class="card" id="api-settings" aria-labelledby="api-title">
+          <h2 id="api-title">模型连接</h2>
+          <label for="provider">AI 服务商</label>
+          <select id="provider"></select>
+          <label for="apiKey" id="apiKey-label">API Key</label>
+          <input type="password" id="apiKey" placeholder="填写 API Key" autocomplete="off" />
+          <div class="hint"><a id="provider-docs" target="_blank" rel="noopener noreferrer">获取 API Key / 查看文档</a></div>
+          <label for="model">模型 ID</label>
+          <input type="text" id="model" list="model-suggestions" placeholder="填写账号可用的模型 ID" autocomplete="off" />
+          <datalist id="model-suggestions"></datalist>
+          <div class="hint"><span id="model-hint"></span> <a id="model-catalog" target="_blank" rel="noopener noreferrer" hidden>官方模型目录 ↗</a></div>
+          <details class="api-advanced"><summary>API 地址</summary>
+            <label for="baseUrl">API Base URL</label>
+            <input type="url" id="baseUrl" placeholder="https://api.example.com/v1" spellcheck="false" />
+            <div class="hint" id="endpoint-hint">使用服务商官方地址。</div>
+          </details>
+        </section>
+        <section class="card" aria-labelledby="output-title">
+          <h2 id="output-title">输出偏好</h2>
+          <div id="output-options"></div>
+          <p class="hint">输出语言也适用于 Discord 自动翻译。</p>
+        </section>
+      </div>
+      <div class="model-actions">
+        <div class="status" id="status" role="status" aria-live="polite"></div>
+        <button type="button" class="save" id="save">保存设置</button>
+      </div>
+    </section>
+
+    <section id="panel-tools" role="tabpanel" aria-labelledby="tab-tools" tabindex="0" hidden>
+      <div class="tool-settings">
+        <section class="card custom-module" aria-labelledby="custom-module-title">
+          <div class="custom-module-head"><h2 id="custom-module-title">自定义工具</h2><span id="custom-count" class="custom-scope-label">0 / 20</span></div>
+          <p class="card-desc">保存提示词，在功能菜单生成自己的按钮。</p>
+          <div id="custom-tool-list"></div>
+          <button type="button" class="custom-add" id="custom-add">添加工具</button>
+          <form id="custom-editor" hidden novalidate>
+            <h3 id="custom-editor-title">新建工具</h3>
+            <label for="custom-name">按钮名称</label>
+            <input type="text" id="custom-name" maxlength="24" placeholder="例如：提炼行动清单" />
+            <label for="custom-prompt">提示词</label>
+            <textarea id="custom-prompt" rows="7" maxlength="12000" placeholder="理解当前内容，提炼可执行的行动清单。每一项说明具体动作、前提条件与预期结果。"></textarea>
+            <div class="hint">自动附带当前页面正文或视频字幕，无需手动粘贴。最多 12,000 字符。</div>
+            <label for="custom-scope">显示范围</label>
+            <select id="custom-scope"><option value="all">所有页面</option><option value="page">普通网页</option><option value="video">视频页</option></select>
+            <div class="custom-form-actions"><button type="submit" id="custom-save">保存工具</button><button type="button" id="custom-cancel">取消</button></div>
+          </form>
+          <p id="custom-status" class="custom-status" role="status" aria-live="polite"></p>
+          <div class="hint">独立保存在本机，最多 20 个工具；使用当前选中的 AI 服务商。</div>
+        </section>
+        <section class="card custom-module" aria-labelledby="selection-title">
+          <h2 id="selection-title">划词提示词</h2>
+          <p class="card-desc">选中文字，右键点击「AI 总结」，按你的要求处理选段。</p>
+          <label for="selection-prompt">提示词</label>
+          <textarea id="selection-prompt" rows="5" maxlength="12000" placeholder="例如：将选中文字翻译成中文，解释重点词汇，并给出两个例句。"></textarea>
+          <div class="hint">自动附带选中文字，无需占位符。留空使用默认总结与释义；最多 12,000 字符。</div>
+          <div class="custom-form-actions"><button type="button" id="selection-save">保存划词提示词</button><button type="button" id="selection-reset">恢复默认</button></div>
+          <p id="selection-status" class="custom-status" role="status" aria-live="polite"></p>
+        </section>
+      </div>
+      <details class="card builtin-tools">
+        <summary>内置功能</summary>
+        <div id="tool-list"></div>
       </details>
-    </div>
-
-
-    <!-- 工具卡片（由 popup.js 动态渲染） -->
-    <div id="tool-list"></div>
-
-    <section class="card custom-module" aria-labelledby="selection-title">
-      <h2 id="selection-title">划词提示词</h2>
-      <p class="card-desc">选中文字，右键点击「AI 总结」，按你的要求处理选段。</p>
-      <label for="selection-prompt">提示词</label>
-      <textarea id="selection-prompt" rows="5" maxlength="12000" placeholder="例如：将选中文字翻译成中文，解释重点词汇，并给出两个例句。"></textarea>
-      <div class="hint">自动附带选中文字，无需占位符。留空使用默认总结与释义；最多 12,000 字符。</div>
-      <div class="custom-form-actions"><button type="button" id="selection-save">保存划词提示词</button><button type="button" id="selection-reset">恢复默认</button></div>
-      <p id="selection-status" class="custom-status" role="status" aria-live="polite"></p>
     </section>
-
-    <section class="card custom-module" aria-labelledby="custom-module-title">
-      <div class="custom-module-head"><div><div class="eyebrow">YOUR TOOLS</div><h2 id="custom-module-title">自定义工具</h2></div><span id="custom-count" class="custom-scope-label">0 / 20</span></div>
-      <p class="card-desc">保存提示词，在功能菜单生成自己的按钮。</p>
-      <div id="custom-tool-list"></div>
-      <button type="button" class="custom-add" id="custom-add">添加工具</button>
-      <form id="custom-editor" hidden novalidate>
-        <h3 id="custom-editor-title">新建工具</h3>
-        <label for="custom-name">按钮名称</label>
-        <input type="text" id="custom-name" maxlength="24" placeholder="例如：提炼行动清单" />
-        <label for="custom-prompt">提示词</label>
-        <textarea id="custom-prompt" rows="7" maxlength="12000" placeholder="理解当前内容，提炼可执行的行动清单。每一项说明具体动作、前提条件与预期结果。"></textarea>
-        <div class="hint">自动附带当前页面正文或视频字幕，无需手动粘贴。最多 12,000 字符。</div>
-        <label for="custom-scope">显示范围</label>
-        <select id="custom-scope"><option value="all">所有页面</option><option value="page">普通网页</option><option value="video">视频页</option></select>
-        <div class="custom-form-actions"><button type="submit" id="custom-save">保存工具</button><button type="button" id="custom-cancel">取消</button></div>
-      </form>
-      <p id="custom-status" class="custom-status" role="status" aria-live="polite"></p>
-      <div class="hint">独立保存在本机，最多 20 个工具；使用当前选中的 AI 服务商。</div>
-    </section>
-
-  </div>
-  <footer class="popup-footer">
-    <button class="save" id="save">保存设置</button>
-    <div class="status" id="status" role="status" aria-live="polite"></div>
-    <a class="source-link" href="https://github.com/NasNeo777/ChromeTools" target="_blank" rel="noopener noreferrer">开源仓库 · GitHub ↗</a>
-  </footer>
+  </main>
 
   <script src="custom-tools.js"></script>
   <script src="custom-tools-editor.js"></script>

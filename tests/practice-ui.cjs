@@ -78,12 +78,14 @@ const fs = require('node:fs');
     const popup=await browser.newPage({viewport:{width:420,height:950}});
     await popup.route('**/*', route=>{
       const filename=new URL(route.request().url()).pathname.slice(1)||'popup.html';
-      if(!['popup.html','popup.css','popup.js','tools.js','providers.js','custom-tools.js','custom-tools-editor.js','icons/icon128.png'].includes(filename))return route.abort();
+      if(!['popup.html','popup.css','popup.js','tools.js','providers.js','usage.js','popup-usage.js','custom-tools.js','custom-tools-editor.js','icons/icon128.png'].includes(filename))return route.abort();
       return route.fulfill({path:path.resolve(filename),contentType:filename.endsWith('.png')?'image/png':filename.endsWith('.js')?'application/javascript':filename.endsWith('.css')?'text/css':'text/html'});
     });
     await popup.addInitScript(()=>{window.chrome={runtime:{},storage:{local:{get:async()=>({customTools:[]}),set:async()=>{}},sync:{get:async d=>d,set:async(d)=>{window.savedSettings=d;}}},tabs:{query:async()=>[{url:'https://www.youtube.com/watch?v=test'}]}}});
     await popup.goto('https://extension-preview.local/popup.html');
-    await popup.waitForSelector('.card-head');await popup.screenshot({path:'screenshots/practice/settings.png'});
+    await popup.getByRole('tab',{name:'模型设置'}).click();
+    await popup.waitForSelector('#provider option', { state: 'attached' });
+    await popup.screenshot({path:'screenshots/practice/settings.png'});
     await popup.click('#save');assert.match(await popup.locator('#status').innerText(),/请填写/);
     await popup.fill('#apiKey','test-placeholder');await popup.click('#save');assert.match(await popup.locator('#status').innerText(),/已保存/);
     console.log('Popup UI passed: settings rendering, empty validation and save feedback.');

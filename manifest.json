@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "AI工具箱",
-  "version": "1.8.1",
-  "description": "理解网页与视频：划词总结、字幕翻译、观点分析、出题批改与自定义提示词工具；支持追问、多家 AI API，导出试卷及答案。",
+  "version": "1.9.0",
+  "description": "为网页和视频提供总结、字幕翻译、分析、出题批改和自定义工具，支持 Discord 网页双语翻译、多家 AI 服务与用量和费用估算。",
   "permissions": [
     "storage",
     "activeTab",

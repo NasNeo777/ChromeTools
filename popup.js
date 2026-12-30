@@ -14,15 +14,15 @@ function collectDefaults() {
 // 渲染工具卡片
 function renderTools(current, activeMatch) {
   const wrap = $("tool-list");
-  wrap.innerHTML = "";
+  const options = $("output-options");
   for (const tool of window.DS_TOOLS) {
     const active = matchActive(tool.match, activeMatch) && (tool.id !== "page-learning" || !isVideoURL(activeMatch));
     const card = document.createElement("div");
     card.className = "card";
     card.innerHTML = `
       <div class="card-head">
-        <span class="tool-index">${tool.icon}</span><span>${tool.name}</span>
-        <span class="badge ${active ? "on" : "off"}">${active ? "当前页可用" : "在指定页生效"}</span>
+        <span>${tool.name}</span>
+        ${active ? '<span class="badge on">当前页可用</span>' : ""}
       </div>
       <div class="card-desc">${tool.desc}</div>
     `;
@@ -40,11 +40,34 @@ function renderTools(current, activeMatch) {
         sel.appendChild(o);
       }
       sel.value = current[opt.key] ?? opt.default;
-      card.appendChild(label);
-      card.appendChild(sel);
+      options.append(label, sel);
     }
     wrap.appendChild(card);
   }
+}
+
+function initTabs() {
+  const tabList = document.querySelector(".popup-tabs");
+  const tabs = [...tabList.querySelectorAll('[role="tab"]')];
+  function selectTab(selectedTab) {
+    for (const tab of tabs) {
+      const active = tab === selectedTab;
+      tab.setAttribute("aria-selected", String(active));
+      tab.tabIndex = active ? 0 : -1;
+      $(tab.getAttribute("aria-controls")).hidden = !active;
+    }
+    document.querySelector(".section").scrollTop = 0;
+  }
+  for (const tab of tabs) tab.addEventListener("click", () => selectTab(tab));
+  tabList.addEventListener("keydown", event => {
+    const current = tabs.indexOf(event.target);
+    const next = { ArrowLeft: (current + tabs.length - 1) % tabs.length,
+      ArrowRight: (current + 1) % tabs.length, Home: 0, End: tabs.length - 1 }[event.key];
+    if (next === undefined || current < 0) return;
+    event.preventDefault();
+    selectTab(tabs[next]);
+    tabs[next].focus();
+  });
 }
 
 // 简易判断工具是否在当前标签页生效
@@ -78,7 +101,12 @@ function renderProvider() {
   $("apiKey").value = values.apiKey;
   $("model").value = values.model;
   $("baseUrl").value = values.baseUrl;
-  $("model-hint").textContent = selected === "deepseek" ? "deepseek-flash（默认，快速） / deepseek-v4-pro（思考模式）。" + (values.legacyModel ? " 旧模型 ID 已兼容升级，原 ID 已留存。" : "") : "可选建议模型，也可输入服务商提供的其他模型 ID。";
+  $("model-hint").textContent = [
+    p.model ? `新配置默认使用 ${p.model}。` : "填写接口支持的模型 ID。",
+    values.legacyModel ? `原模型 ${values.legacyModel} 已保留在兼容记录中。` : ""
+  ].join("");
+  $("model-catalog").hidden = !p.catalog;
+  if (p.catalog) $("model-catalog").href = p.catalog;
   $("baseUrl").placeholder = p.baseUrl || "https://api.example.com/v1";
   $("provider-docs").hidden = !p.docs;
   if (p.docs) $("provider-docs").href = p.docs;
@@ -96,7 +124,7 @@ async function save() {
   const data = { provider: selected, providers: drafts };
   // Retain the original field names for existing DeepSeek installs and rollback.
   data.apiKey = drafts.deepseek.apiKey; data.model = drafts.deepseek.model;
-  document.querySelectorAll("#tool-list select").forEach(sel => { data[sel.dataset.key] = sel.value; });
+  document.querySelectorAll("#output-options select").forEach(sel => { data[sel.dataset.key] = sel.value; });
   $("save").disabled = true;
   try {
     await chrome.storage.sync.set(data);
@@ -147,4 +175,4 @@ async function initSelectionPrompt() {
   } catch (err) { message("读取划词提示词失败：" + err.message, true); }
 }
 
-document.addEventListener("DOMContentLoaded", () => { init(); initSelectionPrompt(); });
+document.addEventListener("DOMContentLoaded", () => { initTabs(); init(); initSelectionPrompt(); });

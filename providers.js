@@ -2,13 +2,14 @@
 (function (root) {
   'use strict';
   const providers = {
-    deepseek: { name: 'DeepSeek', baseUrl: 'https://api.deepseek.com', model: 'deepseek-flash', models: ['deepseek-flash', 'deepseek-v4-pro'], docs: 'https://platform.deepseek.com/api_keys', protocol: 'openai' },
-    kimi: { name: 'Kimi', baseUrl: 'https://api.moonshot.cn/v1', model: 'kimi-k3.1-pro', models: ['kimi-k3.1-pro'], docs: 'https://platform.kimi.com/console/api-keys', protocol: 'openai' },
-    mimo: { name: 'MiMo', baseUrl: 'https://api.xiaomimimo.com/v1', model: 'mimo-v2.5-pro', models: ['mimo-v2.5-pro', 'mimo-v2.5'], docs: 'https://platform.xiaomimimo.com', protocol: 'openai' },
-    openai: { name: 'OpenAI', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4.1-mini', models: ['gpt-4.1-mini', 'gpt-4.1', 'gpt-5-mini'], docs: 'https://platform.openai.com/api-keys', protocol: 'openai' },
-    claude: { name: 'Claude', baseUrl: 'https://api.anthropic.com/v1', model: 'claude-sonnet-4-6', models: ['claude-sonnet-4-6', 'claude-opus-4-6'], docs: 'https://platform.claude.com', protocol: 'anthropic' },
+    deepseek: { name: 'DeepSeek', baseUrl: 'https://api.deepseek.com', model: 'deepseek-flash', models: ['deepseek-flash', 'deepseek-v4-pro'], docs: 'https://platform.deepseek.com/api_keys', catalog: 'https://api-docs.deepseek.com/quick_start/pricing/', protocol: 'openai' },
+    kimi: { name: 'Kimi', baseUrl: 'https://api.moonshot.cn/v1', model: 'kimi-k3.2-flash', models: ['kimi-k3.2-flash', 'kimi-k3.1-pro', 'kimi-k3.1-pro-highspeed'], docs: 'https://platform.kimi.com/console/api-keys', catalog: 'https://platform.kimi.com/docs/pricing/chat', protocol: 'openai' },
+    mimo: { name: 'MiMo', baseUrl: 'https://api.xiaomimimo.com/v1', model: 'mimo-v2.6-flash', models: ['mimo-v2.6-flash', 'mimo-v2.6-pro', 'mimo-v2.6-pro-ultraspeed'], docs: 'https://platform.xiaomimimo.com', catalog: 'https://mimo.mi.com/docs/quick-start/model', protocol: 'openai' },
+    openai: { name: 'OpenAI', baseUrl: 'https://api.openai.com/v1', model: 'gpt-6-luna', models: ['gpt-6-luna', 'gpt-6.2-sol', 'gpt-6.3-astra', 'gpt-5.4-mini'], docs: 'https://platform.openai.com/api-keys', catalog: 'https://developers.openai.com/api/docs/models', protocol: 'openai' },
+    claude: { name: 'Claude', baseUrl: 'https://api.anthropic.com/v1', model: 'claude-sonnet-5-6', models: ['claude-sonnet-5-6', 'claude-haiku-5-5', 'claude-opus-5-6'], docs: 'https://platform.claude.com', catalog: 'https://platform.claude.com/docs/en/models/overview', protocol: 'anthropic' },
     custom: { name: '其他 · OpenAI 兼容', baseUrl: '', model: '', models: [], docs: '', protocol: 'openai' }
   };
+  const mimoReplacements = { 'mimo-v2.5': 'mimo-v2.6-flash', 'mimo-v2.5-pro': 'mimo-v2.6-pro' };
   function profiles(settings = {}) {
     const result = { ...(settings.providers || {}) };
     for (const [id, p] of Object.entries(providers)) {
@@ -22,6 +23,14 @@
     const legacy = result.deepseek.model;
     if (Object.hasOwn(oldNames, legacy)) {
       result.deepseek = { ...result.deepseek, legacyModel: result.deepseek.legacyModel || legacy, model: oldNames[legacy] };
+    }
+    const mimo = result.mimo;
+    if (Object.hasOwn(mimoReplacements, mimo.model)) {
+      try {
+        if (endpoint(mimo.baseUrl, 'openai') === endpoint(providers.mimo.baseUrl, 'openai')) {
+          result.mimo = { ...mimo, legacyModel: mimo.model, model: mimoReplacements[mimo.model] };
+        }
+      } catch { /* Keep the user's endpoint and model available for correction. */ }
     }
     return result;
   }

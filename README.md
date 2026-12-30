@@ -6,7 +6,7 @@
 
 总结网页与视频、翻译字幕、分析观点，再用自测检查理解。Discord 网页版支持自动翻译界面和聊天消息。扩展弹窗可查看 AI 用量和预计费用。
 
-**v1.8.1** · Chrome 扩展 · 自备 API Key · 支持多家 AI 服务
+**v1.9.0** · Chrome 扩展 · 自备 API Key · 支持多家 AI 服务
 
 [安装使用](#快速开始) / [功能演示](#功能演示) / [配置模型](#配置-ai-服务) / [Discord](#discord-网页自动翻译) / [用量与费用](#用量与费用) / [自定义工具](#自定义工具) / [常见问题](#常见问题)
 
@@ -17,7 +17,7 @@
 ## 快速开始
 
 1. **加载扩展** — 下载或克隆本仓库，打开 `chrome://extensions/`，开启「开发者模式」，点击「加载已解压的扩展程序」，选择包含 `manifest.json` 的项目目录。
-2. **配置模型** — 点击浏览器工具栏中的扩展图标，选择服务商，填写 API Key 和账号可用的模型 ID，再点击「保存设置」。需要时展开「API 地址」修改 Base URL。
+2. **配置模型** — 点击浏览器工具栏中的扩展图标，进入 **模型设置**，选择服务商并填写 API Key 和模型 ID，再点击 **保存设置**。需要时展开 **API 地址** 修改 Base URL。
 3. **开始使用** — 刷新网页或视频页，点击页面上的 **AI 工具箱**，选择要用的功能。
 
 无需安装运行依赖或执行前端构建，也无需注册独立的插件账号。API 账号、额度、网络与费用由所选服务商决定。
@@ -55,35 +55,31 @@
 
 ### Discord 网页自动翻译
 
-1. 配置 AI 服务商，在扩展弹窗选择 **输出语言**，点击 **保存设置**。
+1. 在扩展弹窗的 **模型设置** 配置 AI 服务商，在 **输出偏好** 中选择语言，再点击 **保存设置**。
 2. 打开 Discord 网页版的聊天界面。自动翻译默认关闭，首次进入时会显示一次指引。点击 **开启自动翻译**，也可以选择 **暂不开启**，之后在扩展弹窗打开 **Discord 自动翻译**。
-3. 译文会直接显示在界面和聊天消息的原位置。切换频道或滚动后，新显示的内容会继续翻译。在弹窗关闭开关即可恢复原文。
+3. 聊天消息下方显示译文，界面文字旁边显示译文。原文始终可见。切换频道或滚动后，新显示的内容会继续翻译。关闭开关会移除译文。
 
 开启后，可见的界面文字与聊天正文会分批发送给所配置的 AI 服务商。
 
-<!-- 收到实拍 PNG 后启用下方两张图。保持两张图的频道、窗口尺寸和滚动位置一致。
 <img src="screenshots/discord-auto-translation-guide.png" width="960" alt="Discord 网页版首次显示自动翻译指引，聊天区仍显示英文原文">
 
 *首次指引提供开启自动翻译和暂不开启两个选项。*
 
-<img src="screenshots/discord-auto-translation-result.png" width="960" alt="开启自动翻译后，同一 Discord 频道的界面和聊天消息显示中文译文">
+<img src="screenshots/discord-auto-translation-result.png" width="960" alt="开启自动翻译后，同一 Discord 频道的聊天消息同时显示英文原文和中文译文">
 
-*开启后，译文直接出现在消息和界面文字原来的位置。*
--->
+*开启后，界面文字旁和聊天原文下方显示译文。*
 
 ### 用量与费用
 
-点击浏览器工具栏里的扩展图标，在弹窗首屏查看 **用量与费用**。选择 **全部工具** 或 **Discord**，再选择 **今天**、**近 7 天**或**本月**。面板会显示总 Token、输入与输出 Token、请求次数和预计费用。
+点击浏览器工具栏里的扩展图标，在 **概览** 查看 **用量与费用**。选择 **全部工具** 或 **Discord**，再选择 **今天**、**近 7 天**或**本月**。面板会显示总 Token、输入与输出 Token、请求次数和预计费用。
 
-统计从使用带统计功能的版本开始，在本机按日汇总。API 未返回 Token 数时，面板会标记估算请求。费用按已知模型单价或 **设置模型单价** 中填写的价格估算，各币种分别显示。单价缺失的请求会单独标出。带分时计费的 DeepSeek 预设使用高峰单价，实际费用以服务商账单为准。
+统计从使用带统计功能的版本开始，在本机按日汇总。API 未返回 Token 数时，面板会标记估算请求。模型单价按服务商计费币种保存。可在 **预计费用** 旁选择原币、人民币、美元等显示币种，换算使用 Frankfurter 提供的欧洲央行参考汇率，并显示汇率日期。获取不到可用汇率时显示原币。单价缺失的请求会单独标出。DeepSeek 预设使用高峰单价，按上下文长度分档的模型使用标准短上下文单价。实际费用以服务商账单为准。[汇率数据说明](https://frankfurter.dev/)
 
-<!-- 收到实拍 PNG 后启用下图。
-<img src="screenshots/discord-usage-and-cost.png" width="680" alt="扩展弹窗筛选 Discord 近 7 天，显示输入与输出 Token、请求次数和非零预计费用">
+<img src="screenshots/discord-usage-and-cost.png" width="680" alt="扩展弹窗显示 Discord 近 7 天的输入与输出 Token、请求次数、人民币预计费用和汇率日期">
 
-*在扩展弹窗查看 Discord 近 7 天的用量与预计费用。*
--->
+*在扩展弹窗查看 Discord 近 7 天的用量和以人民币估算的费用。*
 
-预设费率来源 [DeepSeek API 定价](https://api-docs.deepseek.com/quick_start/pricing/) · [OpenAI API 定价](https://platform.openai.com/pricing) · [Claude API 定价](https://platform.claude.com/docs/en/about-claude/pricing)
+预设费率来源 [DeepSeek](https://api-docs.deepseek.com/quick_start/pricing/) · [Kimi 中国区](https://platform.kimi.com/) · [MiMo 中国区](https://mimo.mi.com/docs/pricing) · [OpenAI](https://developers.openai.com/api/docs/pricing) · [Claude](https://platform.claude.com/docs/en/about-claude/pricing)
 
 ### 02 / 分析观点
 
@@ -158,12 +154,22 @@ AI 生成的题目、答案与分数可能有误，请结合原文复核。代�
 
 DeepSeek 默认使用 **`deepseek-flash`**（关闭思考模式），另提供 **`deepseek-v4-pro`**（启用思考模式）。旧 `deepseek-chat` 映射为 `deepseek-flash`，旧 `deepseek-reasoner` 映射为 `deepseek-v4-pro`。
 
-其他服务的建议模型可在设置里查看，也可以手动填写模型 ID。建议值不代表账号必然有访问权限或服务商会持续提供该模型，请以服务商控制台为准。所有 AI 请求只使用当前选定配置的 Key；修改任一服务商的 Base URL 后，该 Key 和请求资料会发送至修改后的地址。
+模型列表于 2026 年 12 月 30 日核对。可通过 **模型设置** 里的 **官方模型目录** 查看服务商的最新信息，也可以手动填写账号可用的模型 ID。
+
+| 服务商 | 新配置默认模型 | 其他建议模型 |
+| --- | --- | --- |
+| [DeepSeek](https://api-docs.deepseek.com/quick_start/pricing/) | `deepseek-flash` | `deepseek-v4-pro` |
+| [Kimi](https://platform.kimi.com/docs/pricing/chat) | `kimi-k3.2-flash` | `kimi-k3.1-pro`、`kimi-k3.1-pro-highspeed` |
+| [MiMo](https://mimo.mi.com/docs/quick-start/model) | `mimo-v2.6-flash` | `mimo-v2.6-pro`、`mimo-v2.6-pro-ultraspeed` |
+| [OpenAI](https://developers.openai.com/api/docs/models) | `gpt-6-luna` | `gpt-6.2-sol`、`gpt-6.3-astra`、`gpt-5.4-mini` |
+| [Claude](https://platform.claude.com/docs/en/models/overview) | `claude-sonnet-5-6` | `claude-haiku-5-5`、`claude-opus-5-6` |
+
+各服务商的模型访问权限以账号控制台为准。所有 AI 请求使用当前选定配置的 Key。修改 Base URL 后，Key 和请求资料会发送至修改后的地址。
 
 <details>
 <summary>升级与旧版配置兼容</summary>
 
-升级时，在扩展管理页重新加载扩展，再刷新目标页面。旧版 DeepSeek Key、总结风格和输出语言继续兼容；旧模型 ID 会映射到新模型，并保留原 ID 信息。本项目原名为 DeepSeek 工具箱。
+升级时，在扩展管理页重新加载扩展，再刷新目标页面。新默认值适用于首次配置。使用 MiMo 官方默认接口时，已退役的 `mimo-v2.5` 和 `mimo-v2.5-pro` 分别映射为 `mimo-v2.6-flash` 和 `mimo-v2.6-pro`，并保留原模型 ID。[MiMo 退役公告](https://mimo.mi.com/deprecate)
 
 </details>
 
@@ -171,7 +177,7 @@ DeepSeek 默认使用 **`deepseek-flash`**（关闭思考模式），另提供 *
 
 把常用提示词变成页面菜单里的按钮：
 
-1. 打开扩展设置，在「自定义工具」点击「添加工具」。
+1. 打开扩展弹窗，进入 **网页与视频**，在 **自定义工具** 点击 **添加工具**。
 2. 填写按钮名称和提示词，选择「所有页面」「普通网页」或「视频页」。
 3. 点击「保存工具」，已打开页面的菜单会自动更新。
 4. 在 **AI 工具箱 → 我的工具** 中点击新增按钮，结合当前正文或字幕生成内容。
@@ -234,11 +240,11 @@ DeepSeek 默认使用 **`deepseek-flash`**（关闭思考模式），另提供 *
 | 数据 | 存放位置与用途 |
 | --- | --- |
 | 各家 API Key、模型、接口地址、总结风格、语言及所选服务商 | `chrome.storage.sync`；启用 Chrome 同步时，可能同步到账号的其他设备 |
-| 自定义工具、工具箱按钮位置、出题设置、Discord 开关和指引状态、AI 用量汇总与模型单价 | 保存在本机的 `chrome.storage.local` |
+| 自定义工具、工具箱按钮位置、出题设置、Discord 开关和指引状态、AI 用量汇总、模型单价、显示币种与汇率缓存 | 保存在本机的 `chrome.storage.local` |
 | 选中文字、抓取的正文、字幕、评论、对话、试卷和作答、Discord 原文与译文 | 保存在当前页面内存中，刷新或关闭页面时清除 |
 | 主动复制或导出的内容 | 系统剪贴板或浏览器下载位置，由用户管理 |
 
-API Key 会作为认证信息发送给所配置的目标接口；正文、字幕、部分来源信息、提示词、追问和需要批改的主观题作答会按功能需要发送给当前服务商。本扩展不内置广告、分析统计或浏览历史采集功能。完整的数据处理、保留和删除说明见 [Privacy Policy](PRIVACY.md)；可部署的独立网页为 [privacy.html](privacy.html)。
+API Key 会作为认证信息发送给所配置的目标接口；正文、字幕、部分来源信息、提示词、追问和需要批改的主观题作答会按功能需要发送给当前服务商。用量统计仅保存在本机。本扩展不内置广告、远程分析或浏览历史采集功能。完整的数据处理、保留和删除说明见 [Privacy Policy](PRIVACY.md)；可部署的独立网页为 [privacy.html](privacy.html)。
 
 当前清单声明 `storage`、`activeTab`、`contextMenus` 及 HTTP/HTTPS 主机访问权限：`storage` 用于配置、自定义工具和按钮位置；`contextMenus` 用于选中文字后的右键入口；当前活动页信息用于在设置面板提示工具可用性；主机访问用于网页入口、按需正文提取、视频平台接口和配置的 AI 接口。浏览器设置页、扩展商店等受限页面无法注入。
 

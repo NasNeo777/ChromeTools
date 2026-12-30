@@ -6,9 +6,11 @@
     "script", "style", "noscript", "template", "svg", "code", "pre", "input", "textarea", "select",
     '[contenteditable]:not([contenteditable="false"])', '[role="textbox"]', '[role="combobox"]',
     "[hidden]", '[aria-hidden="true"]', '[class*="hiddenSpoiler"]', '[class*="spoilerContent"][class*="hidden"]',
-    "#ds-tool-bar", "#ds-function-menu", ".ds-panel", ".ds-discord-guide"
+    "#ds-tool-bar", "#ds-function-menu", ".ds-panel", ".ds-discord-guide", ".ds-discord-translation"
   ].join(",");
-  const originals = new Map();
+  const messageSelector = '[id^="message-content-"]';
+  const messageBlockSelector = "p, li, blockquote, h1, h2, h3";
+  const rendered = new Map();
   const cache = new Map();
   const observer = new MutationObserver(schedule);
   let enabled = false;
@@ -58,7 +60,7 @@
   function showGuide() {
     showNotice(
       "自动翻译 Discord",
-      "开启后，当前可见的 Discord 界面和聊天文字会自动发送给你配置的 AI 服务商翻译，可能消耗 API 额度。你可以在扩展设置中关闭。",
+      "开启后，当前可见的 Discord 界面和聊天文字会发送给你配置的 AI 服务商。译文与原文一起显示，翻译可能消耗 API 额度。",
       "开启自动翻译",
       async () => {
         await chrome.storage.local.set({ [storageKey]: true });
@@ -78,10 +80,8 @@
     cancelRequest();
     clearTimeout(timer);
     timer = undefined;
-    for (const [node, { source, translation }] of originals) {
-      if (node.data === translation) node.data = source;
-    }
-    originals.clear();
+    for (const { element } of rendered.values()) element.remove();
+    rendered.clear();
     cache.clear();
     paused = false;
     notice?.remove();
@@ -115,17 +115,7 @@
     return true;
   }
 
-  function scan() {
-    timer = undefined;
-    if (document.hidden || !enabled || paused) return;
-    for (const [node, record] of originals) {
-      if (!node.isConnected) {
-        if (node.data === record.translation) node.data = record.source;
-        originals.delete(node);
-      } else if (node.data !== record.translation) {
-        originals.delete(node);
-      }
-    }
+  function visibleSources() {
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
       acceptNode(node) {
         if (node.nodeType === Node.ELEMENT_NODE) {
@@ -136,22 +126,65 @@
     });
     const range = document.createRange();
     const clipping = new WeakMap();
-    const batch = new Set();
-    let size = 0;
+    const sources = new Map();
     while (walker.nextNode()) {
       const node = walker.currentNode;
-      if (originals.has(node)) continue;
-      const source = node.data;
-      const text = source.trim();
-      if (!/\p{L}/u.test(text) || text.length > 6000 || /^https?:\/\/\S+$/i.test(text) || !visible(node, range, clipping)) continue;
-      if (cache.has(text)) {
-        const translation = cache.get(text);
-        if (translation !== text) {
-          const translated = source.replace(text, () => translation);
-          originals.set(node, { source, translation: translated });
-          node.data = translated;
-        }
-      } else if (!batch.has(text) && batch.size < 40 && size + text.length <= 6000) {
+      if (!node.data || !visible(node, range, clipping)) continue;
+      const message = node.parentElement.closest(messageSelector);
+      if (!message) {
+        sources.set(node, { text: node.data.trim() });
+        continue;
+      }
+      // Translate a formatted chat message together so inline markup does not split the sentence.
+      const block = node.parentElement.closest(messageBlockSelector);
+      const source = sources.get(message);
+      if (!source) {
+        sources.set(message, { text: node.data, block });
+      } else {
+        source.text += (source.block !== block ? "\n" : "") + node.data;
+        source.block = block;
+      }
+    }
+    return sources;
+  }
+
+  function updateTranslation(anchor, text) {
+    const previous = rendered.get(anchor);
+    if (previous?.text === text) return;
+    previous?.element.remove();
+    rendered.delete(anchor);
+    const translation = cache.get(text)?.trim();
+    if (!translation || translation === text) return;
+    const message = anchor.nodeType === Node.ELEMENT_NODE;
+    const element = create("span", translation, "ds-discord-translation");
+    if (message) {
+      element.classList.add("ds-discord-translation-message");
+      anchor.append(element);
+    } else {
+      anchor.after(element);
+    }
+    rendered.set(anchor, { text, element });
+  }
+
+  function scan() {
+    timer = undefined;
+    if (document.hidden || !enabled || paused) return;
+    for (const [anchor, { text, element }] of rendered) {
+      const placed = anchor.nodeType === Node.TEXT_NODE
+        ? anchor.nextSibling === element && anchor.data.trim() === text
+        : element.parentNode === anchor;
+      if (!anchor.isConnected || !placed) {
+        element.remove();
+        rendered.delete(anchor);
+      }
+    }
+    const batch = new Set();
+    let size = 0;
+    for (const [anchor, source] of visibleSources()) {
+      const text = source.text.trim();
+      updateTranslation(anchor, text);
+      if (!/\p{L}/u.test(text) || text.length > 6000 || /^https?:\/\/\S+$/i.test(text)) continue;
+      if (!cache.has(text) && !batch.has(text) && batch.size < 40 && size + text.length <= 6000) {
         batch.add(text);
         size += text.length;
       }

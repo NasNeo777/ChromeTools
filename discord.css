@@ -76,3 +76,18 @@
 .ds-discord-guide .ds-discord-primary:focus-visible {
   outline-color: var(--ds-discord-accent);
 }
+
+.ds-discord-translation {
+  margin-inline-start: .45em;
+  font-size: .88em;
+  color: var(--text-secondary, var(--text-muted, inherit));
+}
+
+.ds-discord-translation-message {
+  display: block;
+  margin: .35em 0 0;
+  padding-inline-start: .65em;
+  border-inline-start: 2px solid var(--border-subtle, #8c8c9780);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
